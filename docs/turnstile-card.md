@@ -2,20 +2,20 @@
 
 [← Back to the overview](../README.md)
 
-Yıldız is meant to keep the school's existing card readers. That depends on the vendor's SDK, which still hadn't
-arrived, and on device behaviour (validity dates, once-a-day across turnstiles, log overflow) that can only be measured
-once it does. The fallback was always "replace the readers". **YTK** (Yıldız Turnike Kartı) is that fallback built
-cheaply and in our own hands: an ESP32 board per turnstile, a 125 kHz reader, a relay, an opto-isolated input and a
-real-time clock. No closed SDK, no P/Invoke, no 32-bit worker.
+Yıldız doesn't keep anything of the legacy system's hardware. Each turnstile gets **YTK** (Yıldız Turnike Kartı), a
+board of our own: an ESP32, a 125 kHz reader in our own reader box (students keep their existing cards), a relay, an
+opto-isolated input and a real-time clock. Every behaviour that matters (validity dates, once a day across turnstiles,
+what counts as a pass, what happens when the log is full) is a design decision, documented and tested, rather than
+something to discover in a closed device.
 
-> Status: a proposal, not yet on the roadmap. The firmware is written and tested on the PC and on a bench board;
-> the turnstile-side drivers were written before the parts arrived.
+> Status: the firmware is written and tested on the PC and on a bench board, and the gateway already manages cards,
+> their health and their firmware updates. The school's printed board, the reader box and the turnstile wiring are next.
 
-## Same system, one more driver
+## Built to the simulator's contract
 
-YTK is just another implementation of the gateway's `IDeviceDriver`. It speaks the same HTTP/JSON contract as the
-simulator (`/devices/{name}/info|users|logs|config|clock`), plus a per-device key. The gateway's architecture, worker
-processes and healing ladder don't change.
+YTK is one implementation of the gateway's `IDeviceDriver`. It speaks the same HTTP/JSON protocol as the simulator
+(`/devices/{name}/info|users|logs|config|clock`), plus a per-device key, so the gateway's architecture, worker processes
+and healing ladder were done and tested before the first card existed.
 
 ```mermaid
 flowchart LR
@@ -44,7 +44,7 @@ flowchart LR
 
 ## A pass counts when the arm turns
 
-The old readers write "passed" as soon as a card is accepted, so a student who turns back without passing has eaten
+A typical reader writes "passed" as soon as a card is accepted, so a student who turns back without passing has eaten
 for the day. YTK reads the turnstile's own "passage complete" signal: if the arm doesn't turn within the window, the
 read is logged as *accepted, not passed* and the once-a-day right is not used up.
 

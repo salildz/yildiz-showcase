@@ -14,7 +14,7 @@ small watchdog. The web app is served by the API; a thin desktop app wraps it on
 | `Yildiz.Api` | ASP.NET Core: endpoints, SignalR hubs, sign-in, reports, backups, maintenance wizards, nightly jobs. Serves the React app. | Uses the domain |
 | `Yildiz.Gateway` | A supervisor process plus one worker process per device. Applies the desired state, pulls logs, heals devices. | **No** |
 | `Yildiz.Sentinel` | Watchdog: probes the other services, restarts what stopped answering, serves its own status page. | No |
-| `Yildiz.Devices.*` | The driver interface and its implementations (vendor SDK, simulator, fake, own ESP32 card). | No |
+| `Yildiz.Devices.*` | The driver interface and its implementations (our ESP32 turnstile card, simulator, in-memory fake). | No |
 | `Yildiz.Simulator` | Virtual turnstiles, card wallet, fault injection, virtual clock, scenario player. A separate app. | Device rules only |
 
 The API and the gateway never call each other. Each writes and reads PostgreSQL; `LISTEN/NOTIFY` wakes the other side
@@ -62,12 +62,12 @@ clocks and settings". It is consumed with `FOR UPDATE SKIP LOCKED`.
 
 ## One process per device
 
-A native SDK call that hangs cannot be cancelled from inside a thread. So the gateway is a **supervisor** that runs
+A device call that hangs (a half-open connection, a card that stops answering mid-request) cannot be reliably
+cancelled from inside a thread. So the gateway is a **supervisor** that runs
 the sync logic (reconcile, log pulling, health) as one task per device, and sends every device call to that device's
 **worker process**: the same executable started with `--worker`, speaking JSON lines over stdin/stdout. The supervisor
 gives every call a deadline (10 s; 60 s for full list and log reads). When it passes, the worker is killed and the
-next call starts a fresh one. The other turnstiles never notice. If the vendor SDK turns out to be 32-bit, only the
-worker is built for x86.
+next call starts a fresh one. The other turnstiles never notice.
 
 ## Passes: exactly once
 

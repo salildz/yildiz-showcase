@@ -41,8 +41,9 @@
 
 ## At a glance
 
-- **What:** replaces a school's legacy cafeteria system (Windows 7, SQL Server 2014) without replacing the card readers
-  at its three turnstiles. Families pay monthly; paid students walk in, the rest are turned away; the desk takes
+- **What:** replaces a school's legacy cafeteria system (Windows 7, SQL Server 2014) end to end, down to the
+  electronics: each of the three turnstiles gets [our own ESP32 turnstile card](docs/turnstile-card.md), and students
+  keep their existing 125 kHz cards. Families pay monthly; paid students walk in, the rest are turned away; the desk takes
   payments, issues cards and prints receipts all day.
 - **Where:** one Windows PC on the school network. Four services: PostgreSQL, an API, a device gateway and a watchdog.
   One operator at the desk. Parents never log in.
@@ -75,7 +76,7 @@ Every design decision below traces back to one of those three sentences.
 | :---: | --- | --- |
 | **1** | **The turnstile decides.** It holds the list and a validity end date for each person, and decides on its own. | Server, network or database down: paying students still pass. No nightly "send permissions" job to forget. |
 | **2** | **No command queue, only desired state.** The database says what each device *should* hold; the gateway reads the device, diffs, and writes only the difference. Every device call is idempotent. | A lost message or a factory-reset device fixes itself on the next round. There is no queue to clog, because the next job is always "write the latest state". |
-| **3** | **Every device in its own process.** | A hung native SDK call can't be cancelled in a thread. The supervisor kills that device's worker and starts a fresh one; the other turnstiles never notice. |
+| **3** | **Every device in its own process.** | A device call that hangs can't be reliably cancelled inside a thread. The supervisor kills that device's worker and starts a fresh one; the other turnstiles never notice. |
 | **4** | **The system watches itself.** Last seen, drift, log position and last error of every device are on the dashboard. | Problems are visible before anyone has to ask. |
 | **5** | **Few parts.** PostgreSQL, an API, a gateway, and a deliberately small watchdog. No Redis, no broker, no microservices. | Every extra part is one more thing that can get stuck. |
 
@@ -104,9 +105,9 @@ flowchart TB
   keeps working.
 - **The API computes, the gateway applies.** Every payment, card change or calendar change recomputes the person's
   access grant in the same transaction. The gateway knows nothing about money or months; it just makes the devices match.
-- **One driver interface, four implementations:** the vendor SDK bridge, a simulator driver over HTTP, an in-memory fake
-  for unit tests, and a driver for [our own ESP32 turnstile card](docs/turnstile-card.md). Everything above the driver
-  is the same code at home and at school.
+- **One driver interface, three implementations:** [our own ESP32 turnstile card](docs/turnstile-card.md), a simulator
+  driver, and an in-memory fake for unit tests. The card and the simulator speak the same HTTP/JSON protocol, so
+  everything above the driver is the same code at home, on the bench and at school.
 
 ### A payment, end to end
 
@@ -200,7 +201,8 @@ in with what Yıldız would have decided. The switch waits for ten school days i
 <details>
 <summary><b>Our own turnstile card</b></summary>
 
-In case the vendor SDK never arrives: an ESP32 board that speaks the simulator's protocol, decides offline, counts a pass
+Nothing of the legacy hardware stays in the loop. One ESP32 board per turnstile reads the students' existing cards,
+speaks the simulator's protocol, decides offline, counts a pass
 only when the arm actually turns, enforces once-a-day across turnstiles over signed UDP, keeps its log in flash that
 survives a power cut at any byte (~30,000 tested cut points), and updates over the air with automatic rollback.
 [More →](docs/turnstile-card.md)
@@ -208,7 +210,8 @@ survives a power cut at any byte (~30,000 tested cut points), and updates over t
 
 ## Tested without the hardware
 
-The vendor SDK hadn't arrived when development started, so about 90% of the system was built against a **simulator**:
+The turnstile cards were still being designed when development started, so the system was built against a
+**simulator**:
 virtual turnstiles that keep their own lists, decide with the real rules, log real event codes, and break on demand
 (cable pulled, slow answers, hung calls, power cuts, factory resets, clock drift, full memory).
 
@@ -218,7 +221,8 @@ virtual turnstiles that keep their own lists, decide with the real rules, log re
   the live demo for the school staff, so what they see is what was tested.
 - **Load tests** at school size with five years of history, and a stress run at three times the size with ten years
   (11.8 million rows).
-- **Contract tests** run one suite against every driver, so the simulator can't drift from the device.
+- **Contract tests** run one suite against the simulator and the turnstile card (and its PC emulator), so the two can't
+  drift apart. The same real-life scenarios also run on three card emulators in Docker.
 - **Resilience e2e tests** stop the API, the database, the gateway or everything, and check the app recovers on its own.
 
 | Lunch rush at school size, 5 years of history | Result |
@@ -296,7 +300,7 @@ programmer: small steps, each one building, passing its tests and becoming its o
 | Core, simulator, gateway, interface, term operations, reports | ✅ Done |
 | Resilience | ✅ Done, on-site acceptance test pending |
 | Migration tooling and shadow mode | 🔄 In progress |
-| Real-device driver | ⏳ Waiting for the vendor SDK |
+| Turnstile card (YTK) | 🔄 Firmware done and tested on PC and bench, gateway driver done; school board next |
 | Pilot on one turnstile | 📅 Spring 2027, full switch in summer 2027 |
 
 ## Deep dives
@@ -304,7 +308,7 @@ programmer: small steps, each one building, passing its tests and becoming its o
 - [Architecture](docs/architecture.md): desired state, worker processes, exactly-once passes, healing, the watchdog,
   backups, term rollover, installation.
 - [Testing](docs/testing.md): the simulator, real-life scenarios, load and stress results, contract tests.
-- [Turnstile card](docs/turnstile-card.md): the ESP32 fallback, from task layout to power-cut-proof storage.
+- [Turnstile card](docs/turnstile-card.md): the ESP32 board in every turnstile, from task layout to power-cut-proof storage.
 - [Decisions](docs/decisions.md): the records that shaped the system.
 
 ---

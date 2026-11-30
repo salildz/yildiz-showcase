@@ -32,8 +32,9 @@ closes it itself when the cause is gone, while the operator only marks it as see
 process but not one that is running and not answering, and a dead API can't warn anyone. The watchdog is small, has its
 own port and page, and also keeps a manual restart button for the staff as a last resort.
 
-**Our own turnstile card, as a driver like any other.** If the vendor SDK never arrives, an ESP32 card can replace the
-readers without changing the architecture. It counts a pass only when the arm turns, and enforces once-a-day across
+**Our own turnstile card, as a driver like any other.** Nothing of the legacy system's hardware stays: every turnstile
+gets an ESP32 card of our own, built to the simulator's protocol, so the architecture didn't
+change. It reads the students' existing cards, counts a pass only when the arm turns, and enforces once-a-day across
 turnstiles between the cards themselves. See [turnstile-card.md](turnstile-card.md).
 
 ## Reliability and operations

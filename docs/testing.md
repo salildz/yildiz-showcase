@@ -2,10 +2,11 @@
 
 [← Back to the overview](../README.md)
 
-The vendor's SDK for the school's card readers had not arrived when development began, and the vendor's network
-protocol is closed. So the simulator does not imitate the SDK; it plugs in behind the driver interface. Everything
-above the driver (gateway, API, web app, reports) runs exactly the code that will run at the school. The only part that
-needs the real device is the SDK bridge itself, and a contract test suite pins down what it must do.
+The turnstile cards were still on the drawing board when development began, so the system was built against a
+simulator that plugs in behind the driver interface. The simulator came first and defined the device protocol; the
+[turnstile card](turnstile-card.md) was then built to speak exactly that protocol. Everything above the driver
+(gateway, API, web app, reports) runs the same code against the simulator, the card's PC emulator and the real card,
+and a contract test suite pins down what every device must do.
 
 ## The simulator
 
@@ -15,7 +16,7 @@ events, list size, connection state and fault buttons.
 | Part | Behaviour |
 | --- | --- |
 | Virtual turnstile | Its own persistent user list and log, capacity and clock. Decides like the real device: is the card known, is today within its validity, has it passed today already. Logs with the real event codes. |
-| Desk reader | A card read at the desk goes straight to the open screen in the app. |
+| Desk card reader | A card read at the desk goes straight to the open screen in the app. |
 | Card wallet | Every card in the database, plus unknown ones; one click reads a card at any turnstile. |
 | Virtual clock | Shared by the simulator, the API and the gateway (`TimeProvider`). Can be stopped, sped up or jumped, so the end of a month or a term is a few minutes away. |
 | Relay | An imitation network relay, so the gateway's power-cycle step can be tested. |
@@ -105,9 +106,9 @@ lunch rush land on the live screen.
 
 ## Contract tests
 
-One suite runs against every driver: write, read and delete users; validity dates; log index behaviour; capacity;
-error codes; a master card that always passes; a user allowed several passes a day. When the real device answers
-differently, the simulator is fixed first, then the code.
+One suite runs against the simulator and the turnstile card (through its PC emulator, or a real card on the network):
+write, read and delete users; validity dates; log index behaviour; capacity; error codes; a master card that always
+passes; a user allowed several passes a day. If the card and the simulator ever disagree, the suite says so.
 
 ## The rest
 
