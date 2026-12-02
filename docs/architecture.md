@@ -83,7 +83,7 @@ before they could be pulled are reported as lost, not silently skipped.
 A database trigger sends `NOTIFY passes_inserted` with the new ids; the API forwards them over SignalR to the live
 screen and the home page.
 
-## Device health and self-healing
+## Device health and recovery
 
 Every device is in one of five states, computed in the domain layer: **in sync**, **syncing**, **drift**, **no
 connection**, **disabled**. When a device stops answering, the gateway climbs a ladder:

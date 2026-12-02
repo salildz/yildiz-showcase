@@ -5,10 +5,10 @@
   </picture>
 </p>
 
-<h3 align="center">A self-healing cafeteria turnstile and payment system for a school</h3>
+<h3 align="center">A cafeteria access and payment system for schools</h3>
 
 <p align="center">
-  The server can crash, the network can drop, a turnstile can hang. Lunch keeps flowing.
+  Turnstile access, payments and reporting, designed to keep working through server and network outages.
 </p>
 
 <p align="center">
